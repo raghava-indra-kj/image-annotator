@@ -1,0 +1,10 @@
+node_modules/
+source/dist/
+.docs-stage/
+*.tsbuildinfo
+__pycache__/
+.pytest_cache/
+/tests/output/
+.DS_Store
+.env*
+!.env.example

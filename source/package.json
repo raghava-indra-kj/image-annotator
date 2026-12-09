@@ -1,0 +1,34 @@
+{
+    "name": "image-annotator",
+    "private": true,
+    "version": "6.0.0",
+    "type": "module",
+    "engines": {
+        "node": ">=22.12.0"
+    },
+    "scripts": {
+        "dev": "vite",
+        "build": "tsc -b && vite build",
+        "typecheck": "tsc -b",
+        "preview": "vite preview",
+        "build:offline": "node scripts/build-offline.cjs",
+        "publish:docs": "node scripts/publish-docs.cjs"
+    },
+    "dependencies": {
+        "react": "19.2.8",
+        "react-dom": "19.2.8",
+        "@heroui/react": "^3.2.9",
+        "@heroui/styles": "^3.2.9",
+        "lucide-react": "^0.468.0",
+        "tailwindcss": "^4.1.0"
+    },
+    "devDependencies": {
+        "@types/node": "^24.13.3",
+        "@types/react": "^19.2.18",
+        "@types/react-dom": "^19.2.7",
+        "@vitejs/plugin-react": "^5.1.4",
+        "typescript": "~5.9.3",
+        "vite": "^7.3.1",
+        "@tailwindcss/vite": "^4.1.0"
+    }
+}
