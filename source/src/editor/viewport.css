@@ -16,9 +16,11 @@
     background-size: 16px 16px;
     background-position: 8px 8px;
 }
+/* Canvas focus enables keyboard panning without drawing a border around the workspace. */
+.annotation-viewport:focus,
 .annotation-viewport:focus-visible {
-    outline: 2px solid var(--focus-color, #547c69);
-    outline-offset: -2px;
+    outline: none;
+    outline-offset: 0;
 }
 .annotation-viewport[data-cursor="grab"] { cursor: grab; }
 .annotation-viewport[data-cursor="grabbing"] { cursor: grabbing; }

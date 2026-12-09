@@ -1226,9 +1226,11 @@
     background-size: 16px 16px;
     background-position: 8px 8px;
 }
+/* Canvas focus enables keyboard panning without drawing a border around the workspace. */
+.annotation-viewport:focus,
 .annotation-viewport:focus-visible {
-    outline: 2px solid var(--focus-color, #547c69);
-    outline-offset: -2px;
+    outline: none;
+    outline-offset: 0;
 }
 .annotation-viewport[data-cursor="grab"] { cursor: grab; }
 .annotation-viewport[data-cursor="grabbing"] { cursor: grabbing; }
@@ -1290,7 +1292,7 @@ body { min-width: 320px; }
 button, textarea, input { font: inherit; }
 button { cursor: pointer; }
 button, input, textarea { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:not(.annotation-viewport):focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
 button:disabled, button[data-disabled='true'] { cursor: default; opacity: .4; }
 button svg, .inline svg, .brand svg { flex: none; }
 h1,h2,h3,p { margin: 0; }

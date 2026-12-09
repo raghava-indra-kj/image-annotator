@@ -3,7 +3,7 @@ title: "Image Annotator"
 category: "Developer tools"
 ---
 
-# Image Annotator — v6.1
+# Image Annotator — v6.2
 
 A static, browser-based image annotation utility. Import screenshots, mark areas with numbered pins, regions or freehand strokes, and copy the marked PNG and matching notes separately. No server, authentication, advertising or analytics is required or included.
 
@@ -12,6 +12,8 @@ A static, browser-based image annotation utility. Import screenshots, mark areas
 Open `docs/index.html` or serve the `docs/` folder from an HTTPS static host. For local HTTP testing, run `python -m http.server 8000 --directory docs` and open `http://localhost:8000/`. Local-file storage and clipboard permissions vary by browser; HTTPS is recommended for production.
 
 The prebuilt editor in `docs/app/index.html` now supports adjustable line weight for regions and freehand marks. The homepage and all 14 pages retain the v6.0 design and content, with an updated editor preview and a brief line-weight instruction in the guide.
+
+The canvas no longer displays a full-workspace focus outline during pointer or keyboard interaction. Keyboard panning, annotation selection rings, and focus indicators on interactive controls remain available.
 
 ## Included pages
 
@@ -44,7 +46,7 @@ The guides describe manual copy-and-paste workflows, not official integrations. 
 ```sh
 git init
 git add .
-git commit -m "Publish Image Annotator v6.1"
+git commit -m "Publish Image Annotator v6.2"
 git branch -M main
 git remote add origin https://github.com/YOUR_USERNAME/image-annotator.git
 git push -u origin main
@@ -126,8 +128,9 @@ python tests/smoke.py
 python tests/library.py
 python tests/contrast.py
 python tests/stroke_weight.py
+python tests/canvas_focus.py
 ```
 
-`public_pages.py` verifies all 14 pages, internal paths, anchors, sitemap consistency, absence of ad/analytics script tags, responsive content pages at four screen widths, and FAQ expansion. `site.py` checks the editor toolbar and landing page; it regenerates the illustrative preview in `docs/landing/preview.webp` and `source/public/landing/preview.webp`. `smoke.py`, `library.py` and `contrast.py` cover core annotation features, clipboard payloads, local storage logic, and contrast respectively. `stroke_weight.py` covers all three weights, previews, editing, undo/redo, old annotation compatibility, PNG pixels, saved record restoration, prompt integrity and narrow viewports. Test output is generated locally and ignored by Git.
+`public_pages.py` verifies all 14 pages, internal paths, anchors, sitemap consistency, absence of ad/analytics script tags, responsive content pages at four screen widths, and FAQ expansion. `site.py` checks the editor toolbar and landing page; it regenerates the illustrative preview in `docs/landing/preview.webp` and `source/public/landing/preview.webp`. `smoke.py`, `library.py` and `contrast.py` cover core annotation features, clipboard payloads, local storage logic, and contrast respectively. `stroke_weight.py` covers all three weights, previews, editing, undo/redo, old annotation compatibility, PNG pixels, saved record restoration, prompt integrity and narrow viewports. `canvas_focus.py` checks the canvas during pointer and keyboard focus, panning, toolbar focus rings, and marker selection. Test output is generated locally and ignored by Git.
 
 The browser environment blocks normal navigation including intercepted test origins, so public pages are rendered using their exact HTML and local assets and links are checked on disk. A live GitHub Pages deployment, real DNS/HTTPS, real OS clipboard permission and persistent browser-origin IndexedDB storage are not verified. The library suite uses a storage double. Test status for this release is recorded in `TEST-RESULTS.md`.

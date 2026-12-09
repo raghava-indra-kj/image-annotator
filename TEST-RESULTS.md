@@ -1,6 +1,6 @@
-# Verification — v6.1
+# Verification — v6.2
 
-All six browser/static test suites passed for this release:
+All seven browser/static test suites passed for this release:
 
 | Test | Result |
 |---|---|
@@ -10,10 +10,11 @@ All six browser/static test suites passed for this release:
 | `library.py` | PASS — legacy migration, multi-image import, rename, delete, per-image annotations and history, paste/drop, IndexedDB test double restoration |
 | `contrast.py` | PASS — all 24 colors, contrast-safe marks and labels, actual PNG pixels |
 | `stroke_weight.py` | PASS — three weights, thin default, live previews, legacy compatibility, region outlines, editing, undo/redo, unchanged badges, PNG pixel widths, unchanged prompts, storage-double restore and popover layout |
+| `canvas_focus.py` | PASS — no canvas outline on pointer/keyboard focus, keyboard and pointer panning, toolbar focus and annotation selection retained |
 
 Additional build checks passed:
 
-- Offline build generated the complete static site including the updated editor. Public pages are unchanged apart from the updated editor preview and the guide instruction.
+- Offline build generated the complete static site including the canvas focus fix. The editor is the only changed production file; landing and public content pages and assets are unchanged from v6.1.
 - Publishing helper copied all routes and `.nojekyll` to `docs/`; the previously verified CNAME-preservation implementation is unchanged.
 - No actual ads, tracking or analytics scripts were introduced.
 
