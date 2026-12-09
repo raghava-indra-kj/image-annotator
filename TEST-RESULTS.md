@@ -1,6 +1,6 @@
-# Verification — v6.0
+# Verification — v6.1
 
-All five browser/static test suites passed for this release:
+All six browser/static test suites passed for this release:
 
 | Test | Result |
 |---|---|
@@ -9,11 +9,12 @@ All five browser/static test suites passed for this release:
 | `smoke.py` | PASS — annotations, 24 colors, zoom, undo/redo, copying, denial fallbacks and mobile layout |
 | `library.py` | PASS — legacy migration, multi-image import, rename, delete, per-image annotations and history, paste/drop, IndexedDB test double restoration |
 | `contrast.py` | PASS — all 24 colors, contrast-safe marks and labels, actual PNG pixels |
+| `stroke_weight.py` | PASS — three weights, thin default, live previews, legacy compatibility, region outlines, editing, undo/redo, unchanged badges, PNG pixel widths, unchanged prompts, storage-double restore and popover layout |
 
 Additional build checks passed:
 
-- Offline build reproduced all public pages/assets and the standalone editor byte-for-byte.
-- Publishing helper retained a custom-domain CNAME, added `.nojekyll`, and copied all routes to a temporary `docs/` folder.
+- Offline build generated the complete static site including the updated editor. Public pages are unchanged apart from the updated editor preview and the guide instruction.
+- Publishing helper copied all routes and `.nojekyll` to `docs/`; the previously verified CNAME-preservation implementation is unchanged.
 - No actual ads, tracking or analytics scripts were introduced.
 
 Limitations: browser navigation, real persistent-origin storage, system clipboard permissions and real hosting/DNS/HTTPS could not be verified in this environment. The public pages were tested with exact HTML and assets loaded into the browser; link targets were checked on disk. Storage and clipboard tests use test doubles/interception. The official installed HeroUI/Lucide package build remains unverified; the shipped editor uses the existing local adapters. Privacy policy and terms need owner review, and a verified support channel needs to be configured before public launch/monetization.

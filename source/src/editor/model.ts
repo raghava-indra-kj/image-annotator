@@ -9,12 +9,34 @@ export type Mark =
     | { type: "rect"; start: Point; end: Point }
     | { type: "freehand"; points: Point[] };
 
+export type StrokeWeight = 'thin' | 'medium' | 'thick';
+
+export const strokeWeightOptions = [
+    { id: 'thin', label: 'Thin', factor: 0.6, preview: 2 },
+    { id: 'medium', label: 'Medium', factor: 1, preview: 4 },
+    { id: 'thick', label: 'Thick', factor: 1.5, preview: 6 },
+] as const;
+export const defaultStrokeWeight: StrokeWeight = 'thin';
+
+/** An absent weight belongs to an older annotation and retains its original appearance. */
+export function resolveStrokeWeight(value?: StrokeWeight): StrokeWeight {
+    return strokeWeightOptions.find(option => option.id === value)?.id ?? 'medium';
+}
+
+/** The colored core and both contrasting outlines scale together in SVG and PNG. */
+export function getStrokeMetrics(width: number, height: number, weight?: StrokeWeight) {
+    const { strokeWidth, haloWidth } = getMarkerMetrics(width, height);
+    const factor = strokeWeightOptions.find(option => option.id === resolveStrokeWeight(weight))!.factor;
+    return { strokeWidth: strokeWidth * factor, haloWidth: haloWidth * factor };
+}
+
 export interface Annotation {
     id: number;
     mark: Mark;
     comment: string;
     value?: number;
     color: string;
+    strokeWeight?: StrokeWeight;
 }
 
 export interface SourceImage {

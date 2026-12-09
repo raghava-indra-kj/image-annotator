@@ -9,7 +9,7 @@ import {
     type KeyboardEvent,
     type PointerEvent,
 } from "react";
-import { badgeLayers, badgeTextColor, contrastStrokeLayers, getBadgePosition, getMarkerMetrics, markBounds, type Annotation, type Mark, type Point, type SourceImage } from "./model";
+import { badgeLayers, badgeTextColor, contrastStrokeLayers, getBadgePosition, getMarkerMetrics, getStrokeMetrics, markBounds, type Annotation, type Mark, type Point, type SourceImage, type StrokeWeight } from "./model";
 import "./viewport.css";
 
 export type Tool = "select" | "pan" | "pin" | "rect" | "draw";
@@ -26,6 +26,7 @@ interface ViewportProps {
     annotations: Annotation[];
     tool: Tool;
     color: string;
+    strokeWeight: StrokeWeight;
     selectedId: number | null;
     onCreate: (mark: Mark) => void;
     onMove?: (id: number, mark: Mark) => void;
@@ -143,7 +144,7 @@ function Badge({ center, color, radius, haloWidth }: { center: Point; color: str
 
 /** Camera translation is measured in viewport CSS pixels. Annotation coordinates always use the original raster. */
 export const Viewport = forwardRef<ViewportHandle, ViewportProps>(function Viewport(
-    { image, annotations, tool, color, selectedId, onCreate, onMove, onSelect, onZoomChange },
+    { image, annotations, tool, color, strokeWeight, selectedId, onCreate, onMove, onSelect, onZoomChange },
     ref,
 ) {
     const stageRef = useRef<HTMLDivElement>(null);
@@ -162,6 +163,7 @@ export const Viewport = forwardRef<ViewportHandle, ViewportProps>(function Viewp
     const newMarkPreview = preview?.id === undefined ? preview?.mark : undefined;
     const { width, height } = image;
     const { radius, strokeWidth, haloWidth, fontSize } = getMarkerMetrics(width, height);
+    const previewStroke = getStrokeMetrics(width, height, strokeWeight);
 
     useLayoutEffect(() => {
         zoomCallback.current = onZoomChange;
@@ -517,17 +519,17 @@ export const Viewport = forwardRef<ViewportHandle, ViewportProps>(function Viewp
                 <img src={image.src} alt={image.name} draggable={false} />
                 <svg className="annotation-layer" viewBox={`0 0 ${width} ${height}`} width={width} height={height}>
                     {/* Draw geometry first so a later stroke or region cannot cover an earlier number. */}
-                    {annotations.map(({ id, mark: originalMark, color: ink }) => {
+                    {annotations.map(({ id, mark: originalMark, color: ink, strokeWeight: weight }) => {
                         const mark = preview?.id === id ? preview.mark : originalMark;
                         const center = getBadgePosition(mark, width, height);
                         return <g key={id} data-mark-id={id}>
-                            <Shape mark={mark} color={ink} strokeWidth={strokeWidth} haloWidth={haloWidth} />
+                            <Shape mark={mark} color={ink} {...getStrokeMetrics(width, height, weight)} />
                             {mark.type === "pin" && <PinLeader point={mark.point} center={center} color={ink} strokeWidth={strokeWidth} haloWidth={haloWidth} />}
                         </g>;
                     })}
                     {newMarkPreview && (
                         <g pointerEvents="none">
-                            <Shape mark={newMarkPreview} color={color} strokeWidth={strokeWidth} haloWidth={haloWidth} />
+                            <Shape mark={newMarkPreview} color={color} {...previewStroke} />
                             {newMarkPreview.type === "pin" && <PinLeader point={newMarkPreview.point} center={getBadgePosition(newMarkPreview, width, height)} color={color} strokeWidth={strokeWidth} haloWidth={haloWidth} />}
                         </g>
                     )}

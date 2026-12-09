@@ -1361,7 +1361,7 @@ h1,h2,h3,p { margin: 0; }
 .palette-wrap { position: relative; }
 .palette-trigger { gap: 3px; padding: 0 4px; }
 .color-preview { display: block; width: 22px; height: 22px; border: 1px solid #1112; border-radius: 5px; box-shadow: inset 0 0 0 2px #fff5; }
-.canvas-panel:has(.palette-popover) { z-index: 9; }
+.canvas-panel:has(.palette-popover, .weight-popover) { z-index: 9; }
 .palette-popover { position: absolute; z-index: 7; width: 240px; bottom: calc(100% + 15px); left: 50%; transform: translateX(-50%); padding: 9px 10px; }
 .palette-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
 .palette-head .mf-button { width: 24px; height: 24px; }
@@ -1467,6 +1467,23 @@ kbd { background: #f8f8fa; border: 1px solid var(--line); padding: 2px 5px; bord
 @media (max-width: 999px) { .toast { top: 53px; } }
 /* Disabled controls remain hoverable for their explanatory tooltip. */
 .mf-button:disabled, .mf-button[data-disabled='true'] { pointer-events: auto !important; }
+
+/* Compact line weight control. The badge size and its contrast borders are independent. */
+.weight-wrap { position: relative; }
+.weight-trigger { gap: 2px; padding: 0 4px; }
+.weight-popover { position: absolute; z-index: 7; bottom: calc(100% + 15px); left: 50%; transform: translateX(-50%); width: 154px; padding: 9px; }
+.weight-popover .stroke-weight-options { display: flex; flex-direction: column; gap: 3px; }
+.weight-option { justify-content: flex-start; gap: 9px; padding-inline: 9px; }
+.weight-field { border: 0; margin: 14px 0 0; padding: 0; }
+.weight-field legend { padding: 0; margin-bottom: 8px; font-size: 12px; font-weight: 620; }
+.weight-field .stroke-weight-options { display: flex; gap: 5px; }
+.weight-field .weight-option { flex: 1; justify-content: center; border-color: var(--line); }
+@media (max-width: 400px) {
+    .weight-trigger { padding: 0 2px; gap: 0; }
+    .weight-trigger > svg:last-child { width: 10px; }
+    .weight-trigger > svg:first-child { width: 17px; }
+    .palette-popover { right: -56px; }
+}
 </style>
 </head>
     <body>
@@ -1560,7 +1577,7 @@ function Badge({ center, color, radius, haloWidth }) {
     return (0, jsx_runtime_1.jsx)("g", { children: (0, model_1.badgeLayers)(color, radius, haloWidth).map((layer, index) => ((0, jsx_runtime_1.jsx)("circle", { cx: center.x, cy: center.y, r: layer.radius, fill: layer.color }, index))) });
 }
 /** Camera translation is measured in viewport CSS pixels. Annotation coordinates always use the original raster. */
-exports.Viewport = (0, react_1.forwardRef)(function Viewport({ image, annotations, tool, color, selectedId, onCreate, onMove, onSelect, onZoomChange }, ref) {
+exports.Viewport = (0, react_1.forwardRef)(function Viewport({ image, annotations, tool, color, strokeWeight, selectedId, onCreate, onMove, onSelect, onZoomChange }, ref) {
     const stageRef = (0, react_1.useRef)(null);
     const initialCamera = { x: 0, y: 0, scale: 1 };
     const cameraRef = (0, react_1.useRef)(initialCamera);
@@ -1577,6 +1594,7 @@ exports.Viewport = (0, react_1.forwardRef)(function Viewport({ image, annotation
     const newMarkPreview = preview?.id === undefined ? preview?.mark : undefined;
     const { width, height } = image;
     const { radius, strokeWidth, haloWidth, fontSize } = (0, model_1.getMarkerMetrics)(width, height);
+    const previewStroke = (0, model_1.getStrokeMetrics)(width, height, strokeWeight);
     (0, react_1.useLayoutEffect)(() => {
         zoomCallback.current = onZoomChange;
     }, [onZoomChange]);
@@ -1904,11 +1922,11 @@ exports.Viewport = (0, react_1.forwardRef)(function Viewport({ image, annotation
                 width,
                 height,
                 transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`,
-            }, children: [(0, jsx_runtime_1.jsx)("img", { src: image.src, alt: image.name, draggable: false }), (0, jsx_runtime_1.jsxs)("svg", { className: "annotation-layer", viewBox: `0 0 ${width} ${height}`, width: width, height: height, children: [annotations.map(({ id, mark: originalMark, color: ink }) => {
+            }, children: [(0, jsx_runtime_1.jsx)("img", { src: image.src, alt: image.name, draggable: false }), (0, jsx_runtime_1.jsxs)("svg", { className: "annotation-layer", viewBox: `0 0 ${width} ${height}`, width: width, height: height, children: [annotations.map(({ id, mark: originalMark, color: ink, strokeWeight: weight }) => {
                             const mark = preview?.id === id ? preview.mark : originalMark;
                             const center = (0, model_1.getBadgePosition)(mark, width, height);
-                            return (0, jsx_runtime_1.jsxs)("g", { "data-mark-id": id, children: [(0, jsx_runtime_1.jsx)(Shape, { mark: mark, color: ink, strokeWidth: strokeWidth, haloWidth: haloWidth }), mark.type === "pin" && (0, jsx_runtime_1.jsx)(PinLeader, { point: mark.point, center: center, color: ink, strokeWidth: strokeWidth, haloWidth: haloWidth })] }, id);
-                        }), newMarkPreview && ((0, jsx_runtime_1.jsxs)("g", { pointerEvents: "none", children: [(0, jsx_runtime_1.jsx)(Shape, { mark: newMarkPreview, color: color, strokeWidth: strokeWidth, haloWidth: haloWidth }), newMarkPreview.type === "pin" && (0, jsx_runtime_1.jsx)(PinLeader, { point: newMarkPreview.point, center: (0, model_1.getBadgePosition)(newMarkPreview, width, height), color: color, strokeWidth: strokeWidth, haloWidth: haloWidth })] })), annotations.map(({ id, mark: originalMark, color: ink, comment }) => {
+                            return (0, jsx_runtime_1.jsxs)("g", { "data-mark-id": id, children: [(0, jsx_runtime_1.jsx)(Shape, { mark: mark, color: ink, ...(0, model_1.getStrokeMetrics)(width, height, weight) }), mark.type === "pin" && (0, jsx_runtime_1.jsx)(PinLeader, { point: mark.point, center: center, color: ink, strokeWidth: strokeWidth, haloWidth: haloWidth })] }, id);
+                        }), newMarkPreview && ((0, jsx_runtime_1.jsxs)("g", { pointerEvents: "none", children: [(0, jsx_runtime_1.jsx)(Shape, { mark: newMarkPreview, color: color, ...previewStroke }), newMarkPreview.type === "pin" && (0, jsx_runtime_1.jsx)(PinLeader, { point: newMarkPreview.point, center: (0, model_1.getBadgePosition)(newMarkPreview, width, height), color: color, strokeWidth: strokeWidth, haloWidth: haloWidth })] })), annotations.map(({ id, mark: originalMark, color: ink, comment }) => {
                             const mark = preview?.id === id ? preview.mark : originalMark;
                             const center = (0, model_1.getBadgePosition)(mark, width, height);
                             const isSelected = id === (preview?.id ?? selectedId);
@@ -1951,7 +1969,7 @@ function loadImage(url) {
 /** The same opaque ink and black/white borders are used in the editor and clipboard PNG. */
 function drawGeometry(context, annotation, width, height) {
     const { mark, color } = annotation;
-    const { strokeWidth, haloWidth } = (0, model_1.getMarkerMetrics)(width, height);
+    const { strokeWidth, haloWidth } = mark.type === "pin" ? (0, model_1.getMarkerMetrics)(width, height) : (0, model_1.getStrokeMetrics)(width, height, annotation.strokeWeight);
     const badge = (0, model_1.getBadgePosition)(mark, width, height);
     context.save();
     context.lineJoin = "round";
@@ -2216,12 +2234,31 @@ async function saveLibrary(snapshot, previous) {
 "editor/model": function(require,module,exports) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.defaultStrokeWeight = exports.strokeWeightOptions = void 0;
+exports.resolveStrokeWeight = resolveStrokeWeight;
+exports.getStrokeMetrics = getStrokeMetrics;
 exports.markBounds = markBounds;
 exports.getMarkerMetrics = getMarkerMetrics;
 exports.getBadgePosition = getBadgePosition;
 exports.badgeTextColor = badgeTextColor;
 exports.contrastStrokeLayers = contrastStrokeLayers;
 exports.badgeLayers = badgeLayers;
+exports.strokeWeightOptions = [
+    { id: 'thin', label: 'Thin', factor: 0.6, preview: 2 },
+    { id: 'medium', label: 'Medium', factor: 1, preview: 4 },
+    { id: 'thick', label: 'Thick', factor: 1.5, preview: 6 },
+];
+exports.defaultStrokeWeight = 'thin';
+/** An absent weight belongs to an older annotation and retains its original appearance. */
+function resolveStrokeWeight(value) {
+    return exports.strokeWeightOptions.find(option => option.id === value)?.id ?? 'medium';
+}
+/** The colored core and both contrasting outlines scale together in SVG and PNG. */
+function getStrokeMetrics(width, height, weight) {
+    const { strokeWidth, haloWidth } = getMarkerMetrics(width, height);
+    const factor = exports.strokeWeightOptions.find(option => option.id === resolveStrokeWeight(weight)).factor;
+    return { strokeWidth: strokeWidth * factor, haloWidth: haloWidth * factor };
+}
 /** Find the original-image bounds for both viewport navigation and exported notes. */
 function markBounds(mark) {
     const points = mark.type === "pin" ? [mark.point] : mark.type === "rect" ? [mark.start, mark.end] : mark.points;
@@ -2456,6 +2493,7 @@ const export_1 = require("../editor/export");
 const library_1 = require("../editor/library");
 const model_1 = require("../editor/model");
 const ColorPalette_1 = require("./ColorPalette");
+const StrokeWeightPicker_1 = require("./StrokeWeightPicker");
 const workspace_1 = require("../editor/workspace");
 const ImageLibrary_1 = require("./ImageLibrary");
 const react_2 = require("@heroui/react");
@@ -2503,6 +2541,9 @@ function App({ initial, storageError }) {
     const [chosenColor, setChosenColor] = (0, react_1.useState)(null);
     const [paletteOpen, setPaletteOpen] = (0, react_1.useState)(false);
     const paletteRoot = (0, react_1.useRef)(null);
+    const [chosenWeight, setChosenWeight] = (0, react_1.useState)(model_1.defaultStrokeWeight);
+    const [weightOpen, setWeightOpen] = (0, react_1.useState)(false);
+    const weightRoot = (0, react_1.useRef)(null);
     const viewport = (0, react_1.useRef)(null);
     const fileInput = (0, react_1.useRef)(null);
     const dragDepth = (0, react_1.useRef)(0);
@@ -2517,6 +2558,9 @@ function App({ initial, storageError }) {
     const selectedEntry = annotations.find(entry => entry.id === selected);
     const nextColor = chosenColor ?? workspace_1.palette[(current.nextId - 1) % workspace_1.palette.length];
     const currentColor = tool === 'select' && selectedEntry ? selectedEntry.color : nextColor;
+    const selectedStroke = tool === 'select' && selectedEntry && selectedEntry.mark.type !== 'pin' ? selectedEntry : undefined;
+    const currentWeight = selectedStroke ? (0, model_1.resolveStrokeWeight)(selectedStroke.strokeWeight) : chosenWeight;
+    const canSetWeight = hasImage && (tool !== 'select' || !selectedEntry || selectedEntry.mark.type !== 'pin');
     const notify = (0, react_1.useCallback)((message) => setNotice(message), []);
     const isModal = Boolean(draft || rename || remove || showHelp || copyError);
     const modalRef = (0, react_1.useRef)(isModal);
@@ -2528,6 +2572,7 @@ function App({ initial, storageError }) {
                 setLibraryExpanded(false);
                 setInspectorOpen(false);
                 setPaletteOpen(false);
+                setWeightOpen(false);
             }
         };
         query.addEventListener('change', onChange);
@@ -2581,12 +2626,30 @@ function App({ initial, storageError }) {
         document.addEventListener('keydown', escape);
         return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', escape); };
     }, [paletteOpen]);
+    (0, react_1.useEffect)(() => {
+        if (!weightOpen)
+            return;
+        function closeOutside(event) {
+            if (!weightRoot.current?.contains(event.target))
+                setWeightOpen(false);
+        }
+        function escape(event) {
+            if (event.key === 'Escape') {
+                setWeightOpen(false);
+                weightRoot.current?.querySelector('button')?.focus();
+            }
+        }
+        document.addEventListener('pointerdown', closeOutside);
+        document.addEventListener('keydown', escape);
+        return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', escape); };
+    }, [weightOpen]);
     function resetEditor(nextTool = 'select') {
         setSelected(null);
         setDraft(null);
         setTool(nextTool);
         setChosenColor(null);
         setPaletteOpen(false);
+        setWeightOpen(false);
     }
     function selectImage(id) {
         if (id !== library.activeId) {
@@ -2667,7 +2730,7 @@ function App({ initial, storageError }) {
             });
     }
     function makeDraft(mark) {
-        const entry = { id: current.nextId, mark, comment: '', color: nextColor };
+        const entry = { id: current.nextId, mark, comment: '', color: nextColor, ...(mark.type !== 'pin' ? { strokeWeight: chosenWeight } : {}) };
         setDraft(entry);
     }
     /** Copy one format at a time. Show a manual-copy fallback only if the browser blocks access. */
@@ -2707,7 +2770,7 @@ function App({ initial, storageError }) {
     }
     (0, react_1.useEffect)(() => {
         function shortcut(event) {
-            if (isModal || paletteOpen || event.defaultPrevented || event.altKey || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')))
+            if (isModal || paletteOpen || weightOpen || event.defaultPrevented || event.altKey || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')))
                 return;
             const key = event.key.toLowerCase();
             if (event.ctrlKey || event.metaKey) {
@@ -2742,7 +2805,7 @@ function App({ initial, storageError }) {
         }
         window.addEventListener('keydown', shortcut);
         return () => window.removeEventListener('keydown', shortcut);
-    }, [isModal, paletteOpen, inspectorOpen, libraryExpanded]);
+    }, [isModal, paletteOpen, weightOpen, inspectorOpen, libraryExpanded]);
     function onFileDrag(event, entering) {
         if (!event.dataTransfer.types.includes('Files') || isModal)
             return;
@@ -2762,12 +2825,19 @@ function App({ initial, storageError }) {
             openFiles(Array.from(event.dataTransfer.files)); }, children: [(0, jsx_runtime_1.jsx)("input", { type: "file", multiple: true, accept: "image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/tiff,image/x-icon", className: "sr-only", tabIndex: -1, "aria-label": "Open image file", ref: fileInput, onChange: event => { openFiles(Array.from(event.target.files ?? [])); event.target.value = ''; } }), (0, jsx_runtime_1.jsxs)("div", { className: "workspace-controls floating", role: "toolbar", "aria-label": "Workspace controls", children: [(0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "panel-left", className: libraryExpanded ? 'active-control' : '', "aria-label": libraryExpanded ? 'Collapse image library' : 'Expand image library', "aria-expanded": libraryExpanded, title: libraryExpanded ? 'Collapse image library (B)' : 'Expand image library (B)', onClick: toggleLibrary }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "panel-right", className: inspectorOpen ? 'active-control' : '', "aria-label": "Toggle annotations panel", "aria-pressed": inspectorOpen, title: inspectorOpen ? 'Hide annotations (N)' : 'Show annotations (N)', onClick: toggleInspector }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "keyboard", title: "Keyboard shortcuts (?)", "aria-label": "Keyboard shortcuts", onClick: () => setShowHelp(true) }), hasImage && (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("span", { className: "top-divider" }), (0, jsx_runtime_1.jsx)(ZoomControl, { zoom: zoom, viewport: viewport })] })] }), (0, jsx_runtime_1.jsxs)("main", { className: 'workspace-grid' + (inspectorOpen ? ' with-inspector' : '') + (libraryExpanded ? ' with-library' : ''), children: [(0, jsx_runtime_1.jsx)(ImageLibrary_1.ImageLibrary, { library: library, expanded: libraryExpanded, onAdd: () => { if (library.activeId === null)
                             fileInput.current?.click();
                         else
-                            selectImage(null); }, onSelect: selectImage, onRename: (id, name) => setRename({ id, name }), onRemove: (id, name) => setRemove({ id, name }) }), (0, jsx_runtime_1.jsxs)("section", { className: "canvas-panel", "aria-label": "Image canvas", children: [(0, jsx_runtime_1.jsx)("div", { className: "image-stage", children: hasImage ? (0, jsx_runtime_1.jsx)(Viewport_1.Viewport, { ref: viewport, image: image, annotations: visibleEntries, selectedId: draft?.id ?? selected, tool: tool, color: nextColor, onCreate: makeDraft, onSelect: selectMark, onZoomChange: setZoom, onMove: (id, mark) => { const entry = annotations.find(item => item.id === id); if (entry)
+                            selectImage(null); }, onSelect: selectImage, onRename: (id, name) => setRename({ id, name }), onRemove: (id, name) => setRemove({ id, name }) }), (0, jsx_runtime_1.jsxs)("section", { className: "canvas-panel", "aria-label": "Image canvas", children: [(0, jsx_runtime_1.jsx)("div", { className: "image-stage", children: hasImage ? (0, jsx_runtime_1.jsx)(Viewport_1.Viewport, { ref: viewport, image: image, annotations: visibleEntries, selectedId: draft?.id ?? selected, tool: tool, color: nextColor, strokeWeight: chosenWeight, onCreate: makeDraft, onSelect: selectMark, onZoomChange: setZoom, onMove: (id, mark) => { const entry = annotations.find(item => item.id === id); if (entry)
                                         dispatch({ type: 'save', entry: { ...entry, mark } }); } }, library.activeId)
-                                    : (0, jsx_runtime_1.jsx)("div", { className: "empty-canvas", children: (0, jsx_runtime_1.jsxs)("div", { className: "import-card", children: [(0, jsx_runtime_1.jsx)("span", { className: "import-icon", children: (0, jsx_runtime_1.jsx)(Icon_1.Icon, { name: "image", size: 29 }) }), (0, jsx_runtime_1.jsx)("h2", { children: "Drag and drop images here" }), (0, jsx_runtime_1.jsxs)("p", { children: ["or paste an image with ", (0, jsx_runtime_1.jsx)("kbd", { children: "Ctrl" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "V" }), (0, jsx_runtime_1.jsxs)("span", { className: "mac-hint", children: [" / ", (0, jsx_runtime_1.jsx)("kbd", { children: "\u2318" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "V" })] })] }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { variant: "primary", icon: "folder-open", disabled: importing, onClick: () => fileInput.current?.click(), children: importing ? 'Opening images…' : 'Choose files' })] }) }) }), (0, jsx_runtime_1.jsx)("div", { className: "canvas-docks", children: (0, jsx_runtime_1.jsxs)("div", { className: "canvas-toolbar floating", role: "toolbar", "aria-label": "Drawing tools", children: [(0, jsx_runtime_1.jsx)("div", { className: "tools", children: tools.map(item => (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: item.icon, className: 'tool-btn tool-' + item.id + (item.id === tool ? ' active' : ''), "aria-label": item.label + ' tool', "aria-pressed": item.id === tool, title: item.label + ' (' + item.key + ')', disabled: !hasImage, onClick: () => { setTool(item.id); setPaletteOpen(false); }, children: (0, jsx_runtime_1.jsx)("span", { children: item.label }) }, item.id)) }), (0, jsx_runtime_1.jsx)("span", { className: "top-divider" }), (0, jsx_runtime_1.jsxs)("div", { className: "palette-wrap", ref: paletteRoot, children: [(0, jsx_runtime_1.jsxs)(Controls_1.Button, { className: "palette-trigger", "aria-label": "Marker color", title: "Marker color", "aria-expanded": paletteOpen, disabled: !hasImage, onClick: () => setPaletteOpen(value => !value), children: [(0, jsx_runtime_1.jsx)("span", { className: "color-preview", style: { background: currentColor } }), (0, jsx_runtime_1.jsx)(Icon_1.Icon, { name: "chevron-down", size: 13 })] }), paletteOpen && (0, jsx_runtime_1.jsxs)("div", { className: "palette-popover floating", children: [(0, jsx_runtime_1.jsxs)("div", { className: "palette-head", children: [(0, jsx_runtime_1.jsx)("strong", { children: tool === 'select' && selectedEntry ? 'Annotation ' + selectedEntry.id : 'Marker color' }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "x", "aria-label": "Close colors", onClick: () => setPaletteOpen(false) })] }), (0, jsx_runtime_1.jsx)(ColorPalette_1.ColorPalette, { color: currentColor, onChange: color => { if (tool === 'select' && selectedEntry)
+                                    : (0, jsx_runtime_1.jsx)("div", { className: "empty-canvas", children: (0, jsx_runtime_1.jsxs)("div", { className: "import-card", children: [(0, jsx_runtime_1.jsx)("span", { className: "import-icon", children: (0, jsx_runtime_1.jsx)(Icon_1.Icon, { name: "image", size: 29 }) }), (0, jsx_runtime_1.jsx)("h2", { children: "Drag and drop images here" }), (0, jsx_runtime_1.jsxs)("p", { children: ["or paste an image with ", (0, jsx_runtime_1.jsx)("kbd", { children: "Ctrl" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "V" }), (0, jsx_runtime_1.jsxs)("span", { className: "mac-hint", children: [" / ", (0, jsx_runtime_1.jsx)("kbd", { children: "\u2318" }), " + ", (0, jsx_runtime_1.jsx)("kbd", { children: "V" })] })] }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { variant: "primary", icon: "folder-open", disabled: importing, onClick: () => fileInput.current?.click(), children: importing ? 'Opening images…' : 'Choose files' })] }) }) }), (0, jsx_runtime_1.jsx)("div", { className: "canvas-docks", children: (0, jsx_runtime_1.jsxs)("div", { className: "canvas-toolbar floating", role: "toolbar", "aria-label": "Drawing tools", children: [(0, jsx_runtime_1.jsx)("div", { className: "tools", children: tools.map(item => (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: item.icon, className: 'tool-btn tool-' + item.id + (item.id === tool ? ' active' : ''), "aria-label": item.label + ' tool', "aria-pressed": item.id === tool, title: item.label + ' (' + item.key + ')', disabled: !hasImage, onClick: () => { setTool(item.id); setPaletteOpen(false); setWeightOpen(false); }, children: (0, jsx_runtime_1.jsx)("span", { children: item.label }) }, item.id)) }), (0, jsx_runtime_1.jsx)("span", { className: "top-divider" }), (0, jsx_runtime_1.jsxs)("div", { className: "palette-wrap", ref: paletteRoot, children: [(0, jsx_runtime_1.jsxs)(Controls_1.Button, { className: "palette-trigger", "aria-label": "Marker color", title: "Marker color", "aria-expanded": paletteOpen, disabled: !hasImage, onClick: () => { setWeightOpen(false); setPaletteOpen(value => !value); }, children: [(0, jsx_runtime_1.jsx)("span", { className: "color-preview", style: { background: currentColor } }), (0, jsx_runtime_1.jsx)(Icon_1.Icon, { name: "chevron-down", size: 13 })] }), paletteOpen && (0, jsx_runtime_1.jsxs)("div", { className: "palette-popover floating", children: [(0, jsx_runtime_1.jsxs)("div", { className: "palette-head", children: [(0, jsx_runtime_1.jsx)("strong", { children: tool === 'select' && selectedEntry ? 'Annotation ' + selectedEntry.id : 'Marker color' }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "x", "aria-label": "Close colors", onClick: () => setPaletteOpen(false) })] }), (0, jsx_runtime_1.jsx)(ColorPalette_1.ColorPalette, { color: currentColor, onChange: color => { if (tool === 'select' && selectedEntry)
                                                                 dispatch({ type: 'save', entry: { ...selectedEntry, color } });
                                                             else
-                                                                setChosenColor(color); setPaletteOpen(false); } }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { className: "auto-color", "aria-pressed": chosenColor === null, icon: chosenColor === null ? 'check' : 'palette', onClick: () => { setChosenColor(null); setPaletteOpen(false); }, children: "Auto color" })] })] }), (0, jsx_runtime_1.jsx)("span", { className: "top-divider" }), (0, jsx_runtime_1.jsxs)("div", { className: "history-tools", children: [(0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "undo-2", "aria-label": "Undo", title: "Undo (Ctrl/\u2318 Z)", disabled: !state.past.length, onClick: () => dispatch({ type: 'undo' }) }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "redo-2", "aria-label": "Redo", title: "Redo (Ctrl/\u2318 Shift Z)", disabled: !state.future.length, onClick: () => dispatch({ type: 'redo' }) })] })] }) })] }), inspectorOpen && (0, jsx_runtime_1.jsxs)("aside", { className: "inspector floating", "aria-label": "Annotations panel", children: [(0, jsx_runtime_1.jsx)("div", { className: "inspector-heading", children: (0, jsx_runtime_1.jsxs)("div", { className: "inline", children: [(0, jsx_runtime_1.jsx)("h2", { children: "Annotations" }), (0, jsx_runtime_1.jsx)("span", { className: "count", children: annotations.length })] }) }), (0, jsx_runtime_1.jsxs)("div", { className: "note-list", children: [annotations.map(entry => {
+                                                                setChosenColor(color); setPaletteOpen(false); } }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { className: "auto-color", "aria-pressed": chosenColor === null, icon: chosenColor === null ? 'check' : 'palette', onClick: () => { setChosenColor(null); setPaletteOpen(false); }, children: "Auto color" })] })] }), (0, jsx_runtime_1.jsxs)("div", { className: "weight-wrap", ref: weightRoot, children: [(0, jsx_runtime_1.jsxs)(Controls_1.Button, { className: "weight-trigger", "aria-label": "Line weight", title: 'Line weight: ' + currentWeight, "aria-expanded": weightOpen, disabled: !canSetWeight, onClick: () => { setPaletteOpen(false); setWeightOpen(value => !value); }, children: [(0, jsx_runtime_1.jsx)(StrokeWeightPicker_1.StrokeSample, { weight: currentWeight }), (0, jsx_runtime_1.jsx)(Icon_1.Icon, { name: "chevron-down", size: 12 })] }), weightOpen && (0, jsx_runtime_1.jsxs)("div", { className: "weight-popover floating", children: [(0, jsx_runtime_1.jsxs)("div", { className: "palette-head", children: [(0, jsx_runtime_1.jsx)("strong", { children: "Line weight" }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "x", "aria-label": "Close line weights", onClick: () => setWeightOpen(false) })] }), (0, jsx_runtime_1.jsx)(StrokeWeightPicker_1.StrokeWeightPicker, { weight: currentWeight, onChange: weight => {
+                                                                if (selectedStroke)
+                                                                    dispatch({ type: 'save', entry: { ...selectedStroke, strokeWeight: weight } });
+                                                                else
+                                                                    setChosenWeight(weight);
+                                                                setWeightOpen(false);
+                                                                weightRoot.current?.querySelector('button')?.focus();
+                                                            } })] })] }), (0, jsx_runtime_1.jsx)("span", { className: "top-divider" }), (0, jsx_runtime_1.jsxs)("div", { className: "history-tools", children: [(0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "undo-2", "aria-label": "Undo", title: "Undo (Ctrl/\u2318 Z)", disabled: !state.past.length, onClick: () => dispatch({ type: 'undo' }) }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "redo-2", "aria-label": "Redo", title: "Redo (Ctrl/\u2318 Shift Z)", disabled: !state.future.length, onClick: () => dispatch({ type: 'redo' }) })] })] }) })] }), inspectorOpen && (0, jsx_runtime_1.jsxs)("aside", { className: "inspector floating", "aria-label": "Annotations panel", children: [(0, jsx_runtime_1.jsx)("div", { className: "inspector-heading", children: (0, jsx_runtime_1.jsxs)("div", { className: "inline", children: [(0, jsx_runtime_1.jsx)("h2", { children: "Annotations" }), (0, jsx_runtime_1.jsx)("span", { className: "count", children: annotations.length })] }) }), (0, jsx_runtime_1.jsxs)("div", { className: "note-list", children: [annotations.map(entry => {
                                         const info = NoteEditor_1.kindInfo[entry.mark.type];
                                         return (0, jsx_runtime_1.jsxs)("article", { id: 'note-' + entry.id, className: 'note-card' + (selected === entry.id ? ' selected' : ''), children: [(0, jsx_runtime_1.jsxs)("button", { type: "button", className: "note-body", "data-tooltip": 'Select annotation ' + entry.id, "aria-label": 'Select annotation ' + entry.id + ', ' + info.name, "aria-pressed": selected === entry.id, onClick: () => { setSelected(entry.id); viewport.current?.focusMark(entry.id); }, children: [(0, jsx_runtime_1.jsx)("span", { className: "mark-index", style: { background: entry.color, color: (0, model_1.badgeTextColor)(entry.color) }, children: entry.id }), (0, jsx_runtime_1.jsxs)("span", { className: "note-detail", children: [(0, jsx_runtime_1.jsx)("span", { className: "note-title", children: (0, jsx_runtime_1.jsx)("strong", { children: info.name }) }), (0, jsx_runtime_1.jsx)("span", { className: "note-comment", children: entry.comment }), entry.value !== undefined && (0, jsx_runtime_1.jsxs)("span", { className: "value-chip", children: ["Value ", (0, jsx_runtime_1.jsx)("b", { children: entry.value })] })] })] }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { icon: "pencil", iconSize: 14, className: "edit-note", "aria-label": 'Edit annotation ' + entry.id, title: "Edit annotation", onClick: () => editEntry(entry) })] }, entry.id);
                                     }), !annotations.length && (0, jsx_runtime_1.jsx)("div", { className: "empty-notes", children: "No annotations" })] }), (0, jsx_runtime_1.jsxs)("div", { className: "inspector-copy", children: [(0, jsx_runtime_1.jsx)(Controls_1.Button, { variant: "primary", icon: "image", disabled: busy || !hasImage, onClick: () => void execute('image'), children: "Copy Annotated Image" }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { variant: "secondary", icon: "copy", disabled: busy || !annotations.length, onClick: () => void execute('notes'), children: "Copy Prompt" })] })] })] }), draft && (0, jsx_runtime_1.jsx)(NoteEditor_1.NoteEditor, { entry: draft, isNew: draftIsNew, onClose: () => setDraft(null), onSave: entry => { dispatch({ type: 'save', entry }); setSelected(entry.id); setDraft(null); }, onDelete: () => { dispatch({ type: 'delete', id: draft.id }); setSelected(null); setDraft(null); notify('Annotation deleted. Use Undo to restore it.'); } }, draft.id), rename && (0, jsx_runtime_1.jsx)(Controls_1.Dialog, { title: "Rename image", onClose: () => setRename(null), children: (0, jsx_runtime_1.jsxs)("form", { onSubmit: event => { event.preventDefault(); if (!rename.name.trim())
@@ -2864,6 +2934,7 @@ const react_1 = require("react");
 const react_2 = require("@heroui/react");
 const model_1 = require("../editor/model");
 const ColorPalette_1 = require("./ColorPalette");
+const StrokeWeightPicker_1 = require("./StrokeWeightPicker");
 const Icon_1 = require("./Icon");
 const Controls_1 = require("./Controls");
 exports.kindInfo = {
@@ -2875,14 +2946,32 @@ function NoteEditor({ entry, isNew, onSave, onDelete, onClose }) {
     const [comment, setComment] = (0, react_1.useState)(entry.comment);
     const [value, setValue] = (0, react_1.useState)(entry.value?.toString() ?? '');
     const [color, setColor] = (0, react_1.useState)(entry.color);
+    const [weight, setWeight] = (0, react_1.useState)((0, model_1.resolveStrokeWeight)(entry.strokeWeight));
     const kind = exports.kindInfo[entry.mark.type];
     const valid = Boolean(comment.trim()) && (!value || Number.isFinite(Number(value)));
     return (0, jsx_runtime_1.jsx)(Controls_1.Dialog, { title: isNew ? 'Add annotation' : 'Edit annotation', onClose: onClose, children: (0, jsx_runtime_1.jsxs)("form", { onSubmit: event => {
                 event.preventDefault();
                 if (valid)
-                    onSave({ ...entry, comment: comment.trim(), value: value === '' ? undefined : Number(value), color });
+                    onSave({ ...entry, comment: comment.trim(), value: value === '' ? undefined : Number(value), color, ...(entry.mark.type !== 'pin' ? { strokeWeight: weight } : {}) });
             }, children: [(0, jsx_runtime_1.jsxs)("div", { className: "dialog-content", children: [(0, jsx_runtime_1.jsxs)("div", { className: "kind-line", children: [(0, jsx_runtime_1.jsx)("b", { className: "mark-index", style: { background: color, color: (0, model_1.badgeTextColor)(color) }, children: entry.id }), (0, jsx_runtime_1.jsx)(Icon_1.Icon, { name: kind.icon, size: 16 }), kind.name] }), (0, jsx_runtime_1.jsxs)("label", { className: "field", children: ["Comment", (0, jsx_runtime_1.jsx)(react_2.TextArea, { className: "textarea", autoFocus: true, required: true, placeholder: "Comment", value: comment, onChange: event => setComment(event.target.value), onKeyDown: event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter')
-                                        event.currentTarget.form?.requestSubmit(); } })] }), (0, jsx_runtime_1.jsxs)("label", { className: "field", children: [(0, jsx_runtime_1.jsxs)("span", { children: ["Numeric value ", (0, jsx_runtime_1.jsx)("small", { children: "Optional" })] }), (0, jsx_runtime_1.jsx)(react_2.Input, { className: "input", type: "number", step: "any", placeholder: "e.g. 20", value: value, onChange: event => setValue(event.target.value) })] }), (0, jsx_runtime_1.jsxs)("fieldset", { className: "color-field", children: [(0, jsx_runtime_1.jsx)("legend", { children: "Color" }), (0, jsx_runtime_1.jsx)(ColorPalette_1.ColorPalette, { color: color, onChange: setColor })] })] }), (0, jsx_runtime_1.jsxs)("div", { className: "dialog-actions", children: [!isNew && (0, jsx_runtime_1.jsx)(Controls_1.Button, { className: "delete-button", onClick: onDelete, children: "Delete" }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { variant: "secondary", onClick: onClose, children: "Cancel" }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { variant: "primary", type: "submit", disabled: !valid, children: "Save" })] })] }) });
+                                        event.currentTarget.form?.requestSubmit(); } })] }), (0, jsx_runtime_1.jsxs)("label", { className: "field", children: [(0, jsx_runtime_1.jsxs)("span", { children: ["Numeric value ", (0, jsx_runtime_1.jsx)("small", { children: "Optional" })] }), (0, jsx_runtime_1.jsx)(react_2.Input, { className: "input", type: "number", step: "any", placeholder: "e.g. 20", value: value, onChange: event => setValue(event.target.value) })] }), (0, jsx_runtime_1.jsxs)("fieldset", { className: "color-field", children: [(0, jsx_runtime_1.jsx)("legend", { children: "Color" }), (0, jsx_runtime_1.jsx)(ColorPalette_1.ColorPalette, { color: color, onChange: setColor })] }), entry.mark.type !== 'pin' && (0, jsx_runtime_1.jsxs)("fieldset", { className: "weight-field", children: [(0, jsx_runtime_1.jsx)("legend", { children: "Line weight" }), (0, jsx_runtime_1.jsx)(StrokeWeightPicker_1.StrokeWeightPicker, { weight: weight, onChange: setWeight })] })] }), (0, jsx_runtime_1.jsxs)("div", { className: "dialog-actions", children: [!isNew && (0, jsx_runtime_1.jsx)(Controls_1.Button, { className: "delete-button", onClick: onDelete, children: "Delete" }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { variant: "secondary", onClick: onClose, children: "Cancel" }), (0, jsx_runtime_1.jsx)(Controls_1.Button, { variant: "primary", type: "submit", disabled: !valid, children: "Save" })] })] }) });
+}
+
+},
+"ui/StrokeWeightPicker": function(require,module,exports) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.StrokeSample = StrokeSample;
+exports.StrokeWeightPicker = StrokeWeightPicker;
+const jsx_runtime_1 = require("react/jsx-runtime");
+const model_1 = require("../editor/model");
+const Controls_1 = require("./Controls");
+function StrokeSample({ weight }) {
+    const size = model_1.strokeWeightOptions.find(option => option.id === weight).preview;
+    return (0, jsx_runtime_1.jsx)("svg", { width: "20", height: "16", viewBox: "0 0 20 16", "aria-hidden": "true", children: (0, jsx_runtime_1.jsx)("path", { d: "M3 8h14", stroke: "currentColor", strokeWidth: size, strokeLinecap: "round" }) });
+}
+function StrokeWeightPicker({ weight, onChange }) {
+    return (0, jsx_runtime_1.jsx)("div", { className: "stroke-weight-options", role: "group", "aria-label": "Line weight options", children: model_1.strokeWeightOptions.map(option => (0, jsx_runtime_1.jsxs)(Controls_1.Button, { className: 'weight-option' + (weight === option.id ? ' active-control' : ''), "aria-pressed": weight === option.id, "aria-label": option.label + ' line', title: option.label + ' line', onClick: () => onChange(option.id), children: [(0, jsx_runtime_1.jsx)(StrokeSample, { weight: option.id }), (0, jsx_runtime_1.jsx)("span", { children: option.label })] }, option.id)) });
 }
 
 },

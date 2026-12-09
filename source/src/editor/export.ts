@@ -1,4 +1,4 @@
-import { badgeLayers, badgeTextColor, contrastStrokeLayers, getBadgePosition, getMarkerMetrics } from './model';
+import { badgeLayers, badgeTextColor, contrastStrokeLayers, getBadgePosition, getMarkerMetrics, getStrokeMetrics } from './model';
 import type { Annotation, Point, SourceImage } from './model';
 
 /** The list numbers match the marks in the copied image. No extra metadata or instructions. */
@@ -23,7 +23,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 /** The same opaque ink and black/white borders are used in the editor and clipboard PNG. */
 function drawGeometry(context: CanvasRenderingContext2D, annotation: Annotation, width: number, height: number): void {
     const { mark, color } = annotation;
-    const { strokeWidth, haloWidth } = getMarkerMetrics(width, height);
+    const { strokeWidth, haloWidth } = mark.type === "pin" ? getMarkerMetrics(width, height) : getStrokeMetrics(width, height, annotation.strokeWeight);
     const badge = getBadgePosition(mark, width, height);
     context.save();
     context.lineJoin = "round";

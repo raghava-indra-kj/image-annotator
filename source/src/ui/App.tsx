@@ -3,8 +3,9 @@ import { Viewport, type Tool, type ViewportHandle } from '../editor/Viewport';
 import { copyImage, copyNotes, makePrompt, renderAnnotatedPng } from '../editor/export';
 import type { Change } from '../editor/history';
 import { emptyHistory, newDocument, reduceLibrary, saveLibrary, snapshotLibrary, startLibrary, type LibraryDocument, type LibrarySnapshot, type LibraryState } from '../editor/library';
-import { badgeTextColor, type Annotation, type Mark } from '../editor/model';
+import { badgeTextColor, defaultStrokeWeight, resolveStrokeWeight, type Annotation, type Mark, type StrokeWeight } from '../editor/model';
 import { ColorPalette } from './ColorPalette';
+import { StrokeSample, StrokeWeightPicker } from './StrokeWeightPicker';
 import { palette, readImage } from '../editor/workspace';
 import { ImageLibrary } from './ImageLibrary';
 import { Input } from '@heroui/react';
@@ -66,6 +67,9 @@ export function App({ initial, storageError }: { initial: LibrarySnapshot; stora
     const [chosenColor, setChosenColor] = useState<string | null>(null);
     const [paletteOpen, setPaletteOpen] = useState(false);
     const paletteRoot = useRef<HTMLDivElement>(null);
+    const [chosenWeight, setChosenWeight] = useState<StrokeWeight>(defaultStrokeWeight);
+    const [weightOpen, setWeightOpen] = useState(false);
+    const weightRoot = useRef<HTMLDivElement>(null);
     const viewport = useRef<ViewportHandle>(null);
     const fileInput = useRef<HTMLInputElement>(null);
     const dragDepth = useRef(0);
@@ -80,6 +84,9 @@ export function App({ initial, storageError }: { initial: LibrarySnapshot; stora
     const selectedEntry = annotations.find(entry => entry.id === selected);
     const nextColor = chosenColor ?? palette[(current.nextId - 1) % palette.length];
     const currentColor = tool === 'select' && selectedEntry ? selectedEntry.color : nextColor;
+    const selectedStroke = tool === 'select' && selectedEntry && selectedEntry.mark.type !== 'pin' ? selectedEntry : undefined;
+    const currentWeight = selectedStroke ? resolveStrokeWeight(selectedStroke.strokeWeight) : chosenWeight;
+    const canSetWeight = hasImage && (tool !== 'select' || !selectedEntry || selectedEntry.mark.type !== 'pin');
     const notify = useCallback((message: string) => setNotice(message), []);
     const isModal = Boolean(draft || rename || remove || showHelp || copyError);
     const modalRef = useRef(isModal);
@@ -88,7 +95,7 @@ export function App({ initial, storageError }: { initial: LibrarySnapshot; stora
     useEffect(() => {
         const query = window.matchMedia('(max-width: 999px)');
         const onChange = (event: MediaQueryListEvent) => {
-            if (event.matches) { setLibraryExpanded(false); setInspectorOpen(false); setPaletteOpen(false); }
+            if (event.matches) { setLibraryExpanded(false); setInspectorOpen(false); setPaletteOpen(false); setWeightOpen(false); }
         };
         query.addEventListener('change', onChange);
         return () => query.removeEventListener('change', onChange);
@@ -139,9 +146,25 @@ export function App({ initial, storageError }: { initial: LibrarySnapshot; stora
         return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', escape); };
     }, [paletteOpen]);
 
+    useEffect(() => {
+        if (!weightOpen) return;
+        function closeOutside(event: PointerEvent) {
+            if (!weightRoot.current?.contains(event.target as Node)) setWeightOpen(false);
+        }
+        function escape(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setWeightOpen(false);
+                weightRoot.current?.querySelector<HTMLButtonElement>('button')?.focus();
+            }
+        }
+        document.addEventListener('pointerdown', closeOutside);
+        document.addEventListener('keydown', escape);
+        return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', escape); };
+    }, [weightOpen]);
+
     function resetEditor(nextTool: Tool = 'select') {
         setSelected(null); setDraft(null); setTool(nextTool);
-        setChosenColor(null); setPaletteOpen(false);
+        setChosenColor(null); setPaletteOpen(false); setWeightOpen(false);
     }
 
     function selectImage(id: string | null) {
@@ -210,7 +233,7 @@ export function App({ initial, storageError }: { initial: LibrarySnapshot; stora
     }
 
     function makeDraft(mark: Mark) {
-        const entry = { id: current.nextId, mark, comment: '', color: nextColor };
+        const entry: Annotation = { id: current.nextId, mark, comment: '', color: nextColor, ...(mark.type !== 'pin' ? { strokeWeight: chosenWeight } : {}) };
         setDraft(entry);
     }
 
@@ -246,7 +269,7 @@ export function App({ initial, storageError }: { initial: LibrarySnapshot; stora
 
     useEffect(() => {
         function shortcut(event: KeyboardEvent) {
-            if (isModal || paletteOpen || event.defaultPrevented || event.altKey || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+            if (isModal || paletteOpen || weightOpen || event.defaultPrevented || event.altKey || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
             const key = event.key.toLowerCase();
             if (event.ctrlKey || event.metaKey) {
                 if (key === 'z' || key === 'y') {
@@ -268,7 +291,7 @@ export function App({ initial, storageError }: { initial: LibrarySnapshot; stora
         }
         window.addEventListener('keydown', shortcut);
         return () => window.removeEventListener('keydown', shortcut);
-    }, [isModal, paletteOpen, inspectorOpen, libraryExpanded]);
+    }, [isModal, paletteOpen, weightOpen, inspectorOpen, libraryExpanded]);
 
     function onFileDrag(event: DragEvent, entering: boolean) {
         if (!event.dataTransfer.types.includes('Files') || isModal) return;
@@ -299,20 +322,32 @@ export function App({ initial, storageError }: { initial: LibrarySnapshot; stora
                 onRename={(id, name) => setRename({ id, name })} onRemove={(id, name) => setRemove({ id, name })} />
             <section className="canvas-panel" aria-label="Image canvas">
                 <div className="image-stage">{hasImage ? <Viewport key={library.activeId} ref={viewport} image={image} annotations={visibleEntries} selectedId={draft?.id ?? selected}
-                    tool={tool} color={nextColor} onCreate={makeDraft} onSelect={selectMark} onZoomChange={setZoom}
+                    tool={tool} color={nextColor} strokeWeight={chosenWeight} onCreate={makeDraft} onSelect={selectMark} onZoomChange={setZoom}
                     onMove={(id, mark) => { const entry = annotations.find(item => item.id === id); if (entry) dispatch({ type: 'save', entry: { ...entry, mark } }); }} />
                     : <div className="empty-canvas"><div className="import-card"><span className="import-icon"><Icon name="image" size={29} /></span><h2>Drag and drop images here</h2><p>or paste an image with <kbd>Ctrl</kbd> + <kbd>V</kbd><span className="mac-hint"> / <kbd>⌘</kbd> + <kbd>V</kbd></span></p>
                         <Button variant="primary" icon="folder-open" disabled={importing} onClick={() => fileInput.current?.click()}>{importing ? 'Opening images…' : 'Choose files'}</Button></div></div>}</div>
                 <div className="canvas-docks">
                 <div className="canvas-toolbar floating" role="toolbar" aria-label="Drawing tools">
                     <div className="tools">{tools.map(item => <Button key={item.id} icon={item.icon} className={'tool-btn tool-' + item.id + (item.id === tool ? ' active' : '')}
-                        aria-label={item.label + ' tool'} aria-pressed={item.id === tool} title={item.label + ' (' + item.key + ')'} disabled={!hasImage} onClick={() => { setTool(item.id); setPaletteOpen(false); }}><span>{item.label}</span></Button>)}</div>
+                        aria-label={item.label + ' tool'} aria-pressed={item.id === tool} title={item.label + ' (' + item.key + ')'} disabled={!hasImage} onClick={() => { setTool(item.id); setPaletteOpen(false); setWeightOpen(false); }}><span>{item.label}</span></Button>)}</div>
                     <span className="top-divider" />
                     <div className="palette-wrap" ref={paletteRoot}>
-                        <Button className="palette-trigger" aria-label="Marker color" title="Marker color" aria-expanded={paletteOpen} disabled={!hasImage} onClick={() => setPaletteOpen(value => !value)}><span className="color-preview" style={{ background: currentColor }} /><Icon name="chevron-down" size={13} /></Button>
+                        <Button className="palette-trigger" aria-label="Marker color" title="Marker color" aria-expanded={paletteOpen} disabled={!hasImage} onClick={() => { setWeightOpen(false); setPaletteOpen(value => !value); }}><span className="color-preview" style={{ background: currentColor }} /><Icon name="chevron-down" size={13} /></Button>
                         {paletteOpen && <div className="palette-popover floating"><div className="palette-head"><strong>{tool === 'select' && selectedEntry ? 'Annotation ' + selectedEntry.id : 'Marker color'}</strong><Button icon="x" aria-label="Close colors" onClick={() => setPaletteOpen(false)} /></div>
                             <ColorPalette color={currentColor} onChange={color => { if (tool === 'select' && selectedEntry) dispatch({ type: 'save', entry: { ...selectedEntry, color } }); else setChosenColor(color); setPaletteOpen(false); }} />
                             <Button className="auto-color" aria-pressed={chosenColor === null} icon={chosenColor === null ? 'check' : 'palette'} onClick={() => { setChosenColor(null); setPaletteOpen(false); }}>Auto color</Button>
+                        </div>}
+                    </div>
+                    <div className="weight-wrap" ref={weightRoot}>
+                        <Button className="weight-trigger" aria-label="Line weight" title={'Line weight: ' + currentWeight} aria-expanded={weightOpen} disabled={!canSetWeight}
+                            onClick={() => { setPaletteOpen(false); setWeightOpen(value => !value); }}><StrokeSample weight={currentWeight} /><Icon name="chevron-down" size={12} /></Button>
+                        {weightOpen && <div className="weight-popover floating"><div className="palette-head"><strong>Line weight</strong><Button icon="x" aria-label="Close line weights" onClick={() => setWeightOpen(false)} /></div>
+                            <StrokeWeightPicker weight={currentWeight} onChange={weight => {
+                                if (selectedStroke) dispatch({ type: 'save', entry: { ...selectedStroke, strokeWeight: weight } });
+                                else setChosenWeight(weight);
+                                setWeightOpen(false);
+                                weightRoot.current?.querySelector<HTMLButtonElement>('button')?.focus();
+                            }} />
                         </div>}
                     </div><span className="top-divider" />
                     <div className="history-tools"><Button icon="undo-2" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled={!state.past.length} onClick={() => dispatch({ type: 'undo' })} /><Button icon="redo-2" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled={!state.future.length} onClick={() => dispatch({ type: 'redo' })} /></div>

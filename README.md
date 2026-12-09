@@ -3,7 +3,7 @@ title: "Image Annotator"
 category: "Developer tools"
 ---
 
-# Image Annotator — v6.0
+# Image Annotator — v6.1
 
 A static, browser-based image annotation utility. Import screenshots, mark areas with numbered pins, regions or freehand strokes, and copy the marked PNG and matching notes separately. No server, authentication, advertising or analytics is required or included.
 
@@ -11,7 +11,7 @@ A static, browser-based image annotation utility. Import screenshots, mark areas
 
 Open `docs/index.html` or serve the `docs/` folder from an HTTPS static host. For local HTTP testing, run `python -m http.server 8000 --directory docs` and open `http://localhost:8000/`. Local-file storage and clipboard permissions vary by browser; HTTPS is recommended for production.
 
-The prebuilt editor in `docs/app/index.html` is byte-for-byte the v5.4 editor. The homepage keeps the same hero, branding, and illustrative ChatGPT example, with a new guides section and footer navigation.
+The prebuilt editor in `docs/app/index.html` now supports adjustable line weight for regions and freehand marks. The homepage and all 14 pages retain the v6.0 design and content, with an updated editor preview and a brief line-weight instruction in the guide.
 
 ## Included pages
 
@@ -44,7 +44,7 @@ The guides describe manual copy-and-paste workflows, not official integrations. 
 ```sh
 git init
 git add .
-git commit -m "Publish Image Annotator v6"
+git commit -m "Publish Image Annotator v6.1"
 git branch -M main
 git remote add origin https://github.com/YOUR_USERNAME/image-annotator.git
 git push -u origin main
@@ -100,7 +100,9 @@ git push
 
 The library uses IndexedDB (`markframe-workspace`, `workspace` store) and retains the original image, thumbnail, image name, notes and mark geometry on the same browser origin. Existing v2/v3 workspace data can migrate on the same origin. Changing the host, protocol, browser profile or device does not migrate browser data. Browser storage is not a backup; users should copy important results to a safe location. Clearing site data or deleting a library item can remove work. Use one editor tab at a time to avoid conflicting edits. Undo history and zoom are session-only.
 
-All 24 colors, exact zoom, keyboard shortcuts, contrasting badge outlines and number text, pin/region/freehand marks, and the two clipboard actions remain unchanged from v5.4. For image copy, browser permissions and supported clipboard APIs are required; fallback dialogs are provided.
+All 24 colors, exact zoom, keyboard shortcuts, contrasting badge outlines and number text, pin/region/freehand marks, and the two clipboard actions remain available.
+
+Choose **Thin**, **Medium**, or **Thick** from the line-weight control next to the color picker. Thin is the default for new regions and freehand marks. The weights scale the previous stroke and its black/white outlines by 0.6×, 1×, and 1.5× respectively. They are measured relative to the original image dimensions, independent of viewport zoom. The numbered badge and pin geometry are unaffected. Select a saved region or drawing to adjust its weight using the toolbar, or edit the annotation. Changes can be undone and redone. Each annotation’s weight is saved with its other data and reproduced when copying its PNG; older annotations without a stored weight retain their original medium appearance. The current new-mark weight preference is session-only. For image copy, browser permissions and supported clipboard APIs are required; fallback dialogs are provided.
 
 ## Before applying for AdSense (future work)
 
@@ -123,8 +125,9 @@ python tests/site.py
 python tests/smoke.py
 python tests/library.py
 python tests/contrast.py
+python tests/stroke_weight.py
 ```
 
-`public_pages.py` verifies all 14 pages, internal paths, anchors, sitemap consistency, absence of ad/analytics script tags, responsive content pages at four screen widths, and FAQ expansion. `site.py` checks the editor toolbar and landing page; it regenerates the illustrative preview in `docs/landing/preview.webp` and `source/public/landing/preview.webp`. `smoke.py`, `library.py` and `contrast.py` cover core annotation features, clipboard payloads, local storage logic, and contrast respectively. Test output is generated locally and ignored by Git.
+`public_pages.py` verifies all 14 pages, internal paths, anchors, sitemap consistency, absence of ad/analytics script tags, responsive content pages at four screen widths, and FAQ expansion. `site.py` checks the editor toolbar and landing page; it regenerates the illustrative preview in `docs/landing/preview.webp` and `source/public/landing/preview.webp`. `smoke.py`, `library.py` and `contrast.py` cover core annotation features, clipboard payloads, local storage logic, and contrast respectively. `stroke_weight.py` covers all three weights, previews, editing, undo/redo, old annotation compatibility, PNG pixels, saved record restoration, prompt integrity and narrow viewports. Test output is generated locally and ignored by Git.
 
 The browser environment blocks normal navigation including intercepted test origins, so public pages are rendered using their exact HTML and local assets and links are checked on disk. A live GitHub Pages deployment, real DNS/HTTPS, real OS clipboard permission and persistent browser-origin IndexedDB storage are not verified. The library suite uses a storage double. Test status for this release is recorded in `TEST-RESULTS.md`.
